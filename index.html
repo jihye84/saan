@@ -103,6 +103,10 @@ header h1{font-size:clamp(16px,2.4vh,19px);margin:0;white-space:nowrap;color:#9C
 .ql .t{flex:1}
 .ql .a{display:block;color:var(--soft);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
 .ql.cur{box-shadow:0 0 0 2px #E7A3B6 inset}
+.ql.sub{margin-left:22px;width:calc(100% - 22px)}
+.ql.off{opacity:.45;cursor:default}
+.ck{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:11px 12px;margin:6px 0;box-shadow:0 0 0 1px var(--line) inset;font-size:15px;line-height:1.4}
+.ck input{width:22px;height:22px;flex:none;accent-color:#C77DB5}
 label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:10px 0 4px}
 input.f{width:100%;border:0;border-radius:12px;padding:11px 12px;font:inherit;font-size:16px;background:#fff;box-shadow:0 0 0 1px var(--line) inset;color:var(--ink)}
 .row{display:flex;gap:8px}
@@ -183,6 +187,9 @@ input.f{width:100%;border:0;border-radius:12px;padding:11px 12px;font:inherit;fo
 <!-- 녹취 -->
 <div class="sheet" id="transSheet"><div class="in"><div class="sh"><h2>🗒️ 전체 녹취</h2><button class="icon" data-close>✕</button></div><div class="sb" id="transS"></div></div></div>
 
+<!-- 교사 확인 -->
+<div class="sheet" id="chkSheet"><div class="in"><div class="sh"><h2>✅ 교사 확인</h2><button class="icon" data-close>✕</button></div><div class="sb"><div class="note">아이에게 묻지 않고 선생님이 챙길 일이에요. 한 일에 표시해 두면 Word 파일에도 들어가요.</div><div id="chkList"></div><button class="big pink" data-close>닫기</button></div></div></div>
+
 <!-- 메뉴 -->
 <div class="sheet" id="menuSheet"><div class="in"><div class="sh"><h2>☰ 메뉴</h2><button class="icon" data-close>✕</button></div>
 <div class="sb">
@@ -198,75 +205,78 @@ input.f{width:100%;border:0;border-radius:12px;padding:11px 12px;font:inherit;fo
 <div id="toast"></div>
 
 <script>
-/* ---------- 질문 데이터 ---------- */
+/* ---------- 질문 데이터 (위계: 꼬리 질문은 앞 질문이 '아니오'면 건너뜀) ---------- */
 const SECS=[
- {n:"① 안전 확인",s:"안전",h:"#FAD4DC",l:"#FDF0F3",t:"#B4506A"},
+ {n:"① 안전",s:"안전",h:"#FAD4DC",l:"#FDF0F3",t:"#B4506A"},
  {n:"② 언제·어디서",s:"언제",h:"#FFDDC2",l:"#FFF3EA",t:"#B5672E"},
  {n:"③ 누가",s:"누가",h:"#FCEBA8",l:"#FFFAE6",t:"#8E7417"},
  {n:"④ 무슨 일이 있었나",s:"무슨 일",h:"#CDEFD9",l:"#EFFAF3",t:"#2F7D52"},
  {n:"⑤ 앞뒤 사정",s:"사정",h:"#CFE3F7",l:"#EEF5FC",t:"#35689A"},
- {n:"⑥ 학생의 마음",s:"마음",h:"#E2D7F5",l:"#F5F1FC",t:"#6A4FA0"},
- {n:"⑦ 기록·보고",s:"기록",h:"#F5D5EE",l:"#FCF0FA",t:"#9A4588"}];
-const YN=["예","아니오","모름"], DONE=["했음","아직"];
-const Q=[
- [0,"다친 학생이 있는가?","어디 아픈 데 있어?",["아파","아프","다쳤","다친","피가","멍","상처","부었"],YN],
- [0,"어디를 다쳤는가?","어디가 아파?",["머리","팔이","팔을","다리","얼굴","눈이","눈을","코가","코를","배가","등이","손이","손을","무릎","이마","입술"]],
- [0,"얼마나 다쳤는가?","많이 아파, 조금 아파?",["많이 아","조금 아","피가 났","긁혔","부었"]],
- [0,"보건실에 보내야 하는가?","",["보건실"],YN],
- [0,"119 신고가 필요한가?","",["119","구급차","병원"],YN],
- [0,"관련 학생들이 지금 서로 떨어져 있는가?","",["떨어져","분리"],YN],
- [0,"깨진 유리 등 위험한 것이 남아 있는가?","",["유리","조각","날카"],YN],
- [0,"보호자에게 바로 연락해야 하는가?","",["보호자","연락"],YN],
- [1,"무슨 시간이었는가? (수업, 쉬는 시간, 점심, 방과후 등)","그때 무슨 시간이었어?",["교시","쉬는 시간","쉬는시간","점심","아침","방과후","수업 시간","체육 시간","돌봄","하교","등교"]],
- [1,"몇 시쯤이었는가?","몇 시쯤이었어?",[]],
- [1,"정확한 장소는 어디인가?","그때 어디에 있었어?",[]],
- [1,"그 자리에 교사나 어른이 있었는가?","그때 선생님이나 어른이 있었어?",["선생님이 있","선생님은 없","어른","지킴이","보안관"],YN],
- [1,"그곳에 CCTV가 있는가?","",["CCTV","씨씨티비","카메라"],YN],
- [2,"직접 행동한 학생은 누구인가?","누가 그랬어?",["누가 그랬","가 그랬","이가 그랬"]],
- [2,"피해를 입은 학생은 누구인가?","누가 다쳤어? 누가 속상했어?",["맞았","당했","맞은"]],
- [2,"옆에서 부추기거나 함께한 학생이 있는가?","같이 한 친구가 있어?",["같이 했","부추","하라고","옆에서 웃"],YN],
- [2,"관련 학생들은 원래 아는 사이인가?","○○랑 원래 아는 친구야?",["아는 친구","모르는","같은 반","다른 반"],YN],
- [2,"평소 사이는 어땠는가?","○○랑 평소에 사이가 어때?",["친해","사이가","싫어","같이 놀"]],
- [2,"목격자가 있는가?","옆에서 본 친구가 있어?",["본 친구","봤어","보고 있었"],YN],
- [2,"목격자는 누구인가?","본 친구는 누구야?",["가 봤","이가 봤"]],
- [3,"누가 먼저 도발하였는가?","누가 먼저 그랬어?",["먼저","처음에"]],
- [3,"먼저 한 것은 말이었는가, 행동이었는가?","먼저 말로 그랬어, 몸으로 그랬어?",["말로","욕","놀렸","바보"]],
- [3,"구체적으로 어떤 행동을 했는가? (때림, 밀침, 던짐, 욕설 등)","○○가 어떻게 했어?",["때렸","때리","밀었","밀어","찼어","발로","던졌","꼬집","물었","잡아당","할퀴","주먹","침을","박치기"]],
- [3,"몇 번 그랬는가?","몇 번 그랬어?",["여러 번","한 번","두 번","세 번","번이나","몇 번"]],
- [3,"도구나 물건을 사용했는가?","손으로 그랬어, 물건으로 그랬어?",["연필","가위","의자","필통","막대","우산","자로","책으로","물건으로"]],
- [3,"어떤 물건이 망가졌는가?","어떤 물건이 망가졌어?",["망가","부서","깨졌","찢어","부러"]],
- [3,"얼마나 망가졌는가?","얼마나 망가졌어?",["완전히","조금 부","다 부","금이"]],
- [3,"망가진 물건은 누구의 것인가?","그건 누구 물건이야?",["내 거","제 거","학교 거","의 거"]],
- [3,"일부러 한 행동인가?","일부러 그랬어?",["일부러","화나서"],YN],
- [3,"실수로 생긴 일인가?","실수로 그랬어?",["실수","모르고","장난"],YN],
- [4,"사건 바로 전에 무슨 일이 있었는가?","그 전에 무슨 일이 있었어?",["그 전에","아까","그전에"]],
- [4,"왜 그런 일이 생겼다고 생각하는가?","왜 그랬다고 생각해?",["왜냐하면","때문에","때문"]],
- [4,"전에도 비슷한 일이 있었는가?","전에도 이런 일이 있었어?",["전에도","예전에","저번에"],YN],
- [4,"같은 학생에게 반복된 일인가?","○○가 전에도 그랬어?",["맨날","자꾸","매일","또 그"],YN],
- [4,"평소 놀림이나 따돌림이 있었는가?","○○가 놀리거나 안 끼워 준 적 있어?",["놀려","놀리","따돌","안 끼워","빼고 놀"],YN],
- [4,"사건 뒤에 어떻게 되었는가?","그다음에 어떻게 됐어?",["그다음","그 다음","나중에","그러고 나서"]],
- [4,"누군가 말렸는가?","누가 말려 줬어?",["말렸","말려"],YN],
- [4,"사과가 있었는가?","미안하다고 했어?",["미안","사과"],YN],
- [4,"보복이나 위협이 있었는가?","○○가 무섭게 말한 적 있어?",["가만 안","이르면","일러","혼내","때릴 거","죽여"],YN],
- [5,"지금 기분은 어떤가?","지금 마음이 어때?",["기분","속상","슬퍼","화나","괜찮"]],
- [5,"무섭거나 불안한 마음이 있는가?","무서운 마음이 들어?",["무서","불안","걱정"],YN],
- [5,"상대 학생에게 바라는 것이 있는가?","○○에게 하고 싶은 말이 있어?",["했으면","하지 마","하고 싶은 말"]],
- [5,"선생님이 도와주기를 바라는 것이 있는가?","선생님이 도와줬으면 하는 게 있어?",["도와","선생님이"]],
- [6,"학생별 진술을 따로 받았는가?","",[],DONE],
- [6,"다친 곳이나 망가진 물건 사진을 찍었는가?","",[],DONE],
- [6,"CCTV 확인을 요청했는가?","",[],DONE],
- [6,"관련 학생 보호자에게 연락했는가?","",[],DONE],
- [6,"학교(관리자·담당 부서)에 보고했는가?","",[],DONE]
-].map((a,i)=>({id:i,s:a[0],q:a[1],ask:a[2],kw:a[3]||[],chips:a[4]||[]}));
+ {n:"⑥ 학생의 마음",s:"마음",h:"#E2D7F5",l:"#F5F1FC",t:"#6A4FA0"}];
+const CK={n:"✅ 교사 확인",s:"확인",h:"#F5D5EE",l:"#FCF0FA",t:"#9A4588"};
+const YN=["예","아니오","모름"];
+// [번호, 갈래, 질문, 아이에게 묻는 말, 낱말, 빠른 답, 부모 번호]
+const SRC=[
+ ["1",0,"다친 곳이 있는가?","어디 아픈 데 있어?",["아파","아프","다쳤","다친","피가","멍","상처","부었"],YN],
+ ["1-1",0,"어디를 다쳤는가?","어디가 아파?",["머리","팔이","팔을","다리","얼굴","눈이","눈을","코가","코를","배가","등이","손이","손을","무릎","이마","입술"],[],"1"],
+ ["1-2",0,"얼마나 다쳤는가?","많이 아파, 조금 아파?",["많이 아","조금 아","피가 났","긁혔"],["많이","조금"],"1"],
+ ["2",1,"언제였는가? (무슨 시간, 몇 시쯤)","그때 무슨 시간이었어?",["교시","쉬는 시간","쉬는시간","점심","아침","방과후","수업 시간","체육 시간","돌봄","하교","등교"]],
+ ["3",1,"어디였는가?","그때 어디에 있었어?",[]],
+ ["4",1,"그 자리에 선생님이나 어른이 있었는가?","그때 선생님이나 어른이 있었어?",["선생님이 있","선생님은 없","어른","지킴이","보안관"],YN],
+ ["5",2,"누가 그랬는가? (직접 행동한 학생)","누가 그랬어?",["누가 그랬","가 그랬","이가 그랬"]],
+ ["6",2,"누가 피해를 입었는가?","누가 다쳤어? 누가 속상했어?",["맞았","당했","맞은"]],
+ ["7",2,"함께하거나 부추긴 학생이 있는가?","같이 한 친구가 있어?",["같이 했","부추","하라고","옆에서 웃"],YN],
+ ["7-1",2,"함께한 학생은 누구인가?","같이 한 친구는 누구야?",[],[],"7"],
+ ["8",2,"원래 아는 사이인가?","○○랑 원래 아는 친구야?",["아는 친구","모르는","같은 반","다른 반"],YN],
+ ["8-1",2,"평소 사이는 어땠는가?","○○랑 평소에 사이가 어때?",["친해","사이가","싫어","같이 놀"],["친함","보통","안 좋음"],"8"],
+ ["9",2,"본 학생(목격자)이 있는가?","옆에서 본 친구가 있어?",["본 친구","봤어","보고 있었"],YN],
+ ["9-1",2,"본 학생은 누구인가?","본 친구는 누구야?",["가 봤","이가 봤"],[],"9"],
+ ["10",3,"누가 먼저 시작했는가?","누가 먼저 그랬어?",["먼저","처음에"]],
+ ["11",3,"어떤 말이나 행동을 했는가? (때림, 밀침, 던짐, 욕설 등)","○○가 뭐라고 했어? 어떻게 했어?",["때렸","때리","밀었","밀어","찼어","발로","던졌","꼬집","물었","잡아당","할퀴","주먹","침을","박치기","욕","놀렸","바보"]],
+ ["12",3,"한 번이었는가, 여러 번이었는가?","몇 번 그랬어?",["여러 번","한 번","두 번","세 번","번이나","몇 번"],["한 번","여러 번"]],
+ ["13",3,"물건이나 도구를 썼는가?","손으로 그랬어, 물건으로 그랬어?",["연필","가위","의자","필통","막대","우산","자로","책으로","물건으로"],YN],
+ ["13-1",3,"무엇을 썼는가?","무엇으로 그랬어?",[],[],"13"],
+ ["14",3,"망가진 물건이 있는가?","망가진 물건이 있어?",["망가","부서","깨졌","찢어","부러"],YN],
+ ["14-1",3,"무엇이, 얼마나 망가졌는가?","무엇이 얼마나 망가졌어?",["완전히","다 부","금이"],[],"14"],
+ ["14-2",3,"망가진 물건은 누구의 것인가?","그건 누구 물건이야?",["내 거","제 거","학교 거","의 거"],["학교 물건","학생 물건"],"14"],
+ ["15",3,"일부러였는가, 실수였는가?","일부러 그랬어, 실수로 그랬어?",["일부러","화나서","실수","모르고","장난"],["일부러","실수","모름"]],
+ ["16",4,"바로 전에 무슨 일이 있었는가?","그 전에 무슨 일이 있었어?",["그 전에","아까","그전에"]],
+ ["17",4,"왜 그랬다고 생각하는가?","왜 그랬다고 생각해?",["왜냐하면","때문에","때문"]],
+ ["18",4,"전에도 이런 일이 있었는가?","전에도 이런 일이 있었어?",["전에도","예전에","저번에","맨날","자꾸","매일"],YN],
+ ["18-1",4,"언제, 어떤 일이었는가? (같은 학생에게 되풀이되었는지)","그때는 어떤 일이었어?",[],[],"18"],
+ ["19",4,"평소 놀림이나 따돌림이 있었는가?","○○가 놀리거나 안 끼워 준 적 있어?",["놀려","놀리","따돌","안 끼워","빼고 놀"],YN],
+ ["19-1",4,"어떤 놀림이나 따돌림이었는가?","어떻게 놀리거나 빼놓았어?",[],[],"19"],
+ ["20",4,"그다음에 어떻게 되었는가? (말린 사람 포함)","그다음에 어떻게 됐어? 누가 말려 줬어?",["그다음","그 다음","나중에","그러고 나서","말렸","말려"]],
+ ["21",4,"사과가 있었는가?","미안하다고 했어?",["미안","사과"],YN],
+ ["22",4,"보복이나 위협이 있었는가?","○○가 무섭게 말한 적 있어?",["가만 안","이르면","일러","혼내","때릴 거","죽여"],YN],
+ ["22-1",4,"어떤 말이나 행동이었는가?","뭐라고 했어?",[],[],"22"],
+ ["23",5,"지금 마음은 어떤가? (무서움·불안 포함)","지금 마음이 어때? 무서운 마음이 들어?",["기분","속상","슬퍼","화나","괜찮","무서","불안","걱정"]],
+ ["24",5,"상대 학생이나 선생님께 바라는 것이 있는가?","○○나 선생님한테 바라는 게 있어?",["했으면","하지 마","하고 싶은 말","도와"]]
+];
+const Q=SRC.map((a,i)=>({id:i,key:a[0],s:a[1],q:a[2],ask:a[3],kw:a[4]||[],chips:a[5]||[],pk:a[6]||null}));
+Q.forEach(q=>{q.p=q.pk?Q.find(x=>x.key===q.pk).id:null;});
+const MAIN=Q.filter(q=>q.p===null).length;
+const K=k=>Q.find(q=>q.key===k).id;
+const QTIME=K("2"), QPLACE=K("3");
+// 교사가 직접 확인할 일 (아이에게 묻지 않음)
+const CHECKS=["보건실에 보냈다 (필요 없으면 넘김)","119 신고나 병원이 필요한지 판단했다","관련 학생들을 서로 떨어뜨려 놓았다","깨진 유리 등 위험한 것을 치웠다","CCTV 확인을 요청했다","학생마다 진술을 따로 받았다","다친 곳·망가진 물건 사진을 찍었다","관련 학생 보호자에게 연락했다","학교(관리자·담당 부서)에 보고했다"];
 const PLACES=["방과후 교실","돌봄 교실","급식실","운동장","화장실","체육관","도서관","놀이터","신발장","과학실","음악실","컴퓨터실","특별실","보건실","계단","복도","교실","강당","현관","교문","정문","후문","버스","학원 차"];
 const TIMES=[/\d+\s*교시/, /(일|이|삼|사|오|육|한|두|세|네|다섯|여섯)\s*교시/, /쉬는\s?시간/, /점심\s?(시간)?/, /아침\s?(시간|활동)?/, /방과\s?후/, /체육\s?시간/, /수업\s?시간/, /돌봄/, /하교/, /등교/];
 const CLOCK=/(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)\s*시(\s*(\d{1,2}분|반))?/;
-const QTIME=8, QCLOCK=9, QPLACE=10;
+
+/* 예·아니오 판단: 빠른 답이나 말에서 찾음. 모르면 꼬리 질문을 보여 줌 */
+function yn(t){t=(t||"").trim();if(!t)return null;
+  if(/^예/.test(t))return "y";if(/^아니오/.test(t))return "n";if(/^모름/.test(t))return null;
+  if(/(아니|없어|없었|없다|없음|없는|안\s?(했|아파|아프|다쳤|그랬|썼|부서|망가)|않았|않아)/.test(t))return "n";
+  if(/(네|응|예|있어|있었|있음|했어|맞아|아파|아프|다쳤|썼어|망가|부서|깨졌)/.test(t))return "y";
+  return null;}
+function vis(q){return q.p===null||(vis(Q[q.p])&&yn(S.ans[q.p])!=="n");}
+function step(from,dir){for(let i=from+dir;i>=0&&i<Q.length;i+=dir)if(vis(Q[i]))return i;return -1;}
 
 /* ---------- 상태 ---------- */
-const KEY="sagan-v1";
+const KEY="saan-v2";
 let S=load()||fresh();
-function fresh(){return {cur:0,ans:Array(Q.length).fill(""),auto:Array(Q.length).fill(false),info:{who:"",other:"",when:"",where:"",seen:"",teacher:"",at:nowStr()},trans:[],autoRoute:false,keep:true};}
+function fresh(){return {cur:0,ans:Array(Q.length).fill(""),auto:Array(Q.length).fill(false),info:{who:"",other:"",when:"",where:"",seen:"",teacher:"",at:nowStr()},chk:Array(CHECKS.length).fill(false),trans:[],autoRoute:false,keep:true};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.ans&&s.ans.length===Q.length)return s;}catch(e){}return null;}
 let saveT; function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},200);}
 function nowStr(){const d=new Date();return `${d.getMonth()+1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`;}
@@ -279,52 +289,57 @@ function setColors(el,s){const c=SECS[s];el.style.setProperty("--c",c.h);el.styl
 function render(){
   const q=Q[S.cur],c=SECS[q.s];
   setColors(document.documentElement,q.s);
-  $("num").textContent=`${S.cur+1} / ${Q.length}`;
+  $("num").textContent=q.p===null?`질문 ${q.key} / ${MAIN}`:`꼬리 질문 ${q.key}`;
   $("secName").textContent=c.n;
   $("q").textContent=q.q;
   $("ask").innerHTML=q.ask?`💬 아이에게: <b>“${esc(fill(q.ask))}”</b>`:"";
   if(document.activeElement!==$("ans"))$("ans").value=S.ans[S.cur];
   $("chips").innerHTML=q.chips.map(t=>`<button data-chip="${t}">${t}</button>`).join("")+`<span class="auto ${S.auto[S.cur]?"show":""}">자동으로 넣음 · 확인해 주세요</span>`;
-  $("prev").disabled=S.cur===0; $("next").disabled=S.cur===Q.length-1;
+  $("prev").disabled=step(S.cur,-1)<0; $("next").disabled=step(S.cur,1)<0;
   $("whoBtn").textContent=S.info.who?`👤 ${S.info.who}${S.info.other?" · 상대 "+S.info.other:""}`:"👤 진술 학생 정하기";
   renderProg(); renderLists(); renderTrans();
 }
 function renderProg(){
-  $("prog").innerHTML=SECS.map((c,i)=>{const qs=Q.filter(q=>q.s===i),f=qs.filter(q=>S.ans[q.id].trim()).length;
-    return `<button data-sec="${i}" class="${Q[S.cur].s===i?"on":""}" style="--pl:${c.l};--ph:${c.h};--pt:${c.t}" aria-label="${c.n} ${f}/${qs.length}"><i style="width:${f/qs.length*100}%"></i><span>${c.s}</span></button>`}).join("");
+  const ck=S.chk.filter(Boolean).length;
+  $("prog").innerHTML=SECS.map((c,i)=>{const qs=Q.filter(q=>q.s===i&&vis(q)),f=qs.filter(q=>S.ans[q.id].trim()).length;
+    return `<button data-sec="${i}" class="${Q[S.cur].s===i?"on":""}" style="--pl:${c.l};--ph:${c.h};--pt:${c.t}" aria-label="${c.n} ${f}/${qs.length}"><i style="width:${f/qs.length*100}%"></i><span>${c.s}</span></button>`}).join("")+`<button data-chk style="--pl:${CK.l};--ph:${CK.h};--pt:${CK.t}" aria-label="교사 확인 ${ck}/${CHECKS.length}"><i style="width:${ck/CHECKS.length*100}%"></i><span>✅ ${ck}/${CHECKS.length}</span></button>`;
 }
 function listHTML(){
   let h="";SECS.forEach((c,i)=>{h+=`<div class="sec" style="background:${c.l};color:${c.t}">${c.n}</div>`;
-    Q.filter(q=>q.s===i).forEach(q=>{const a=S.ans[q.id].trim();
-      h+=`<button class="ql ${q.id===S.cur?"cur":""}" data-go="${q.id}"><span class="n" style="background:${a?c.h:"#F3EEF5"};color:${c.t}">${a?"✓":q.id+1}</span><span class="t">${esc(q.q)}${a?`<span class="a">${esc(a)}</span>`:""}</span></button>`;});});
+    Q.filter(q=>q.s===i).forEach(q=>{const a=S.ans[q.id].trim(),v=vis(q);
+      h+=`<button class="ql ${q.id===S.cur?"cur":""} ${q.p!==null?"sub":""} ${v?"":"off"}" data-go="${q.id}" ${v?"":"disabled"}><span class="n" style="background:${a&&v?c.h:"#F3EEF5"};color:${c.t}">${a&&v?"✓":q.key}</span><span class="t">${esc(q.q)}${!v?`<span class="a">건너뜀 (앞 질문이 ‘아니오’)</span>`:a?`<span class="a">${esc(a)}</span>`:""}</span></button>`;});});
   return h;
 }
 function renderLists(){const h=listHTML();if($("listSheet").classList.contains("open"))$("listS").innerHTML=h;if(getComputedStyle($("sideL")).display!=="none")$("listL").innerHTML=h;}
 function transHTML(){
   if(!S.trans.length)return `<div class="note">아직 녹취가 없어요. 🎤 버튼을 누르면 학생 말이 여기에 시간 순서대로 쌓여요.</div>`;
-  const opts=Q.map(q=>`<option value="${q.id}">${q.id+1}. ${esc(q.q.slice(0,22))}</option>`).join("");
+  const opts=Q.filter(vis).map(q=>`<option value="${q.id}">${q.key}. ${esc(q.q.slice(0,22))}</option>`).join("");
   return S.trans.map((t,i)=>`<div class="tl"><b style="color:var(--soft);font-size:12px">${t.at}</b> ${esc(t.text)}<div class="m">넣은 칸 <select data-tr="${i}">${opts.replace(`value="${t.q}"`,`value="${t.q}" selected`)}</select></div></div>`).reverse().join("");
 }
 function renderTrans(){const h=transHTML();if($("transSheet").classList.contains("open"))$("transS").innerHTML=h;if(getComputedStyle($("sideR")).display!=="none")$("transR").innerHTML=h;}
 
 /* ---------- 이동 ---------- */
-function go(i){i=Math.max(0,Math.min(Q.length-1,i));if(i===S.cur)return;S.cur=i;save();render();if(listening&&!S.keep)stopListen();}
-$("prev").onclick=()=>go(S.cur-1);$("next").onclick=()=>go(S.cur+1);
+function go(i){if(i<0||i>=Q.length||i===S.cur)return;S.cur=i;save();render();if(listening&&!S.keep)stopListen();}
+$("prev").onclick=()=>go(step(S.cur,-1));$("next").onclick=()=>go(step(S.cur,1));
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");if(g){go(+g.dataset.go);closeAll();return;}
   const sc=e.target.closest("[data-sec]");if(sc){go(Q.find(q=>q.s===+sc.dataset.sec).id);return;}
-  const ch=e.target.closest("[data-chip]");if(ch){const v=ch.dataset.chip,a=S.ans[S.cur].trim();S.ans[S.cur]=a?(a.startsWith(v)?a:v+" — "+a):v;S.auto[S.cur]=false;$("ans").value=S.ans[S.cur];save();render();return;}
+  const ch=e.target.closest("[data-chip]");if(ch){const v=ch.dataset.chip,q=Q[S.cur],a=S.ans[S.cur].trim().replace(new RegExp("^("+q.chips.join("|")+")( — )?"),"");
+    S.ans[S.cur]=a?v+" — "+a:v;S.auto[S.cur]=false;$("ans").value=S.ans[S.cur];save();render();
+    const n=step(S.cur,1),skipped=Q.filter(x=>x.p===S.cur&&!vis(x)).length;if(n>=0)setTimeout(()=>go(n),380);if(skipped)toast(`꼬리 질문 ${skipped}개는 건너뛰어요`);return;}
+  if(e.target.closest("[data-chk]")){openSheet("chkSheet");return;}
+  const cb=e.target.closest("[data-cb]");if(cb){S.chk[+cb.dataset.cb]=cb.checked;save();renderProg();return;}
   if(e.target.closest("[data-close]")){closeAll();}
   if(e.target.classList.contains("sheet"))closeAll();
 });
 let tx=0,ty=0;$("card").addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
-$("card").addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5&&document.activeElement!==$("ans"))go(S.cur+(dx<0?1:-1));},{passive:true});
+$("card").addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5&&document.activeElement!==$("ans"))go(step(S.cur,dx<0?1:-1));},{passive:true});
 $("ans").addEventListener("input",()=>{S.ans[S.cur]=$("ans").value;S.auto[S.cur]=false;save();renderProg();});
 $("ans").addEventListener("blur",()=>render());
 document.addEventListener("change",e=>{const t=e.target.closest("[data-tr]");if(!t)return;moveTrans(+t.dataset.tr,+t.value);});
 
 /* ---------- 서랍 ---------- */
-function openSheet(id){closeAll();$(id).classList.add("open");if(id==="listSheet")$("listS").innerHTML=listHTML();if(id==="transSheet")$("transS").innerHTML=transHTML();
+function openSheet(id){closeAll();$(id).classList.add("open");if(id==="listSheet")$("listS").innerHTML=listHTML();if(id==="transSheet")$("transS").innerHTML=transHTML();if(id==="chkSheet")$("chkList").innerHTML=CHECKS.map((t,i)=>`<label class="ck"><input type="checkbox" data-cb="${i}" ${S.chk[i]?"checked":""}>${esc(t)}</label>`).join("");
   if(id==="listSheet")setTimeout(()=>{const c=$("listS").querySelector(".cur");c&&c.scrollIntoView({block:"center"})},30);}
 function closeAll(){document.querySelectorAll(".sheet.open").forEach(s=>s.classList.remove("open"));}
 $("listBtn").onclick=()=>openSheet("listSheet");$("menuBtn").onclick=()=>openSheet("menuSheet");
@@ -340,7 +355,7 @@ let toT;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("sh
 
 /* ---------- 칸 나누기 (기기 안) ---------- */
 function score(q,text){let s=0;for(const k of q.kw){if(text.includes(k))s+=k.length>=3?2:1.5;}return s;}
-function bestQ(text){let b=-1,bs=0;Q.forEach(q=>{const s=score(q,text);if(s>bs){bs=s;b=q.id;}});
+function bestQ(text){let b=-1,bs=0;Q.filter(vis).forEach(q=>{const s=score(q,text);if(s>bs){bs=s;b=q.id;}});
   if(PLACES.some(p=>text.includes(p))&&bs<2){b=QPLACE;bs=2;}
   return {id:b,s:bs};}
 function addTo(i,text,auto){const a=S.ans[i].trim();S.ans[i]=a?a+" "+text:text;if(auto)S.auto[i]=true;}
@@ -350,7 +365,7 @@ function extract(text){ // 장소·시간 낱말을 기본 정보와 칸에 채�
   if(p){if(!S.info.where){S.info.where=p;$("f_where").value=p;out.push("장소: "+p);}if(!S.ans[QPLACE].trim()&&S.cur!==QPLACE){S.ans[QPLACE]=p;S.auto[QPLACE]=true;}}
   let tm=null;for(const r of TIMES){const m=text.match(r);if(m){tm=m[0];break;}}
   if(tm){if(!S.info.when){S.info.when=tm;$("f_when").value=tm;out.push("시간: "+tm);}if(!S.ans[QTIME].trim()&&S.cur!==QTIME){S.ans[QTIME]=tm;S.auto[QTIME]=true;}}
-  const ck=text.match(CLOCK);if(ck&&!S.ans[QCLOCK].trim()&&S.cur!==QCLOCK){S.ans[QCLOCK]=ck[0];S.auto[QCLOCK]=true;}
+  const ck=text.match(CLOCK);if(ck&&S.cur!==QTIME&&!CLOCK.test(S.ans[QTIME])){S.ans[QTIME]=(S.ans[QTIME].trim()+" "+ck[0]).trim();S.auto[QTIME]=true;}
   return out;
 }
 function onFinal(text){
@@ -361,11 +376,11 @@ function onFinal(text){
   const ex=extract(text);
   S.trans.push({at:new Date().toTimeString().slice(0,8),text,q:target});
   save();render();
-  if(auto)toast(`→ ${target+1}번 칸에 넣었어요: ${Q[target].q.slice(0,18)}…`);else if(ex.length)toast("📌 "+ex.join(", ")+" (자동)");
+  if(auto)toast(`→ ${Q[target].key}번 칸에 넣었어요: ${Q[target].q.slice(0,18)}…`);else if(ex.length)toast("📌 "+ex.join(", ")+" (자동)");
 }
 function moveTrans(i,to){const t=S.trans[i];if(!t||t.q===to)return;
   const from=t.q;S.ans[from]=S.ans[from].replace(t.text,"").replace(/\s{2,}/g," ").trim();
-  addTo(to,t.text,false);t.q=to;save();render();toast(`${to+1}번 칸으로 옮겼어요`);}
+  addTo(to,t.text,false);t.q=to;save();render();toast(`${Q[to].key}번 칸으로 옮겼어요`);}
 
 /* ---------- 음성 받아쓰기 ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -419,14 +434,17 @@ function buildDocx(){
   kids.push(h2("📝 기본 정보",SECS[5]));
   kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:[2200,7106],rows:[["진술 학생",I.who],["상대 학생",I.other],["확인 날짜·시각",I.at],["사안 발생 날짜·시각",I.when],["장소",I.where],["목격 학생",I.seen],["확인한 교사",I.teacher]].map(([k,v])=>new TableRow({children:[cell(k,2200,{bold:1,fill:SECS[5].h}),cell(v||"",7106)]}))}));
   kids.push(h1("1. 확인 질문과 답",SECS[4]));
-  SECS.forEach((c,si)=>{kids.push(h2(c.n,c));
+  SECS.forEach((c,si)=>{const qs=Q.filter(q=>q.s===si&&vis(q));if(!qs.length)return;kids.push(h2(c.n,c));
     const rows=[new TableRow({tableHeader:true,children:[cell("번호",W[0],{bold:1,fill:c.h,center:1}),cell("질문",W[1],{bold:1,fill:c.h,center:1}),cell("확인 내용",W[2],{bold:1,fill:c.h,center:1})]})];
-    Q.filter(q=>q.s===si).forEach((q,k)=>rows.push(new TableRow({cantSplit:true,children:[cell(String(q.id+1),W[0],{center:1,fill:c.l}),cell(q.q+(q.ask?"\n💬 “"+fill(q.ask)+"”":""),W[1],{fill:k%2?"#FFFFFF":c.l}),cell((S.auto[q.id]&&S.ans[q.id]?"🔸 ":"")+S.ans[q.id],W[2])]})));
+    qs.forEach((q,k)=>rows.push(new TableRow({cantSplit:true,children:[cell(q.key,W[0],{center:1,fill:c.l}),cell(q.q+(q.ask?"\n💬 “"+fill(q.ask)+"”":""),W[1],{fill:k%2?"#FFFFFF":c.l}),cell((S.auto[q.id]&&S.ans[q.id]?"🔸 ":"")+S.ans[q.id],W[2])]})));
     kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:W,rows}));});
+  kids.push(p("앞 질문의 답이 ‘아니오’라서 건너뛴 꼬리 질문은 넣지 않았어요."));
+  kids.push(h2(CK.n,CK));
+  kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:[7606,1700],rows:CHECKS.map((t,i)=>new TableRow({cantSplit:true,children:[cell(t,7606,{fill:i%2?"#FFFFFF":CK.l}),cell(S.chk[i]?"✔ 했음":"",1700,{center:1,bold:1,color:hx(CK.t)})]}))}));
   kids.push(h1("2. 전체 녹취 (말한 그대로)",SECS[3],1));
   if(S.trans.length){const TWc=[1300,6106,1900],c=SECS[3];
     kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:TWc,rows:[new TableRow({tableHeader:true,children:[cell("시각",TWc[0],{bold:1,fill:c.h,center:1}),cell("말한 내용",TWc[1],{bold:1,fill:c.h,center:1}),cell("넣은 칸",TWc[2],{bold:1,fill:c.h,center:1})]})]
-      .concat(S.trans.map((t,k)=>new TableRow({cantSplit:true,children:[cell(t.at,TWc[0],{center:1,fill:c.l,sz:19}),cell(t.text,TWc[1],{fill:k%2?"#FFFFFF":c.l}),cell((t.q+1)+"번",TWc[2],{center:1,sz:19})]})))}));}
+      .concat(S.trans.map((t,k)=>new TableRow({cantSplit:true,children:[cell(t.at,TWc[0],{center:1,fill:c.l,sz:19}),cell(t.text,TWc[1],{fill:k%2?"#FFFFFF":c.l}),cell(Q[t.q].key+"번",TWc[2],{center:1,sz:19})]})))}));}
   else kids.push(p("녹취가 없어요."));
   kids.push(h1("3. 확인할 때 참고할 점 💡",SECS[1]));
   ["학생들을 따로따로 불러서 묻기 (서로 말을 맞추지 않게)","“왜 때렸어?”보다 “무슨 일이 있었는지 말해 줄래?”처럼 열린 질문으로 묻기","학생이 한 말을 그대로, 시간과 함께 적기","교사가 잘잘못을 미리 판단하거나 화해를 서두르지 않기","학교폭력에 해당할 수 있으면 학교 절차에 따라 바로 보고하기"]
