@@ -196,6 +196,7 @@ input.f{width:100%;border:0;border-radius:12px;padding:11px 12px;font:inherit;fo
   <button class="big mint" id="exportBtn">📄 Word 파일로 저장</button>
   <div class="row"><button class="big gray" id="infoBtn2">📝 기본 정보</button><button class="big gray" id="transBtn">🗒️ 전체 녹취</button></div>
   <label class="sw"><span>자동 칸 나누기<small>학생 말에 맞는 질문 칸을 찾아 자동으로 넣어요. 못 찾으면 보고 있는 칸에 넣어요.</small></span><input type="checkbox" id="autoSw"></label>
+  <label class="sw"><span>이미 들은 질문 건너뛰기<small>다른 질문에 답하다 나온 내용으로 채워진 질문은 ▶에서 넘어가요. 목록에서 다시 볼 수 있어요.</small></span><input type="checkbox" id="skipSw" checked></label>
   <label class="sw"><span>다음 질문으로 넘어가면 듣기 계속<small>끄면 넘길 때마다 듣기가 멈춰요.</small></span><input type="checkbox" id="keepSw" checked></label>
   <div id="localBox"></div>
   <div class="note">🔒 <b>개인정보 안내</b><br>질문지 내용과 녹취는 <b>이 기기 안에만</b> 저장돼요. 칸 나누기도 기기 안에서 해요.<br><span id="srNote"></span></div>
@@ -267,16 +268,18 @@ const CLOCK=/(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열
 /* 예·아니오 판단: 빠른 답이나 말에서 찾음. 모르면 꼬리 질문을 보여 줌 */
 function yn(t){t=(t||"").trim();if(!t)return null;
   if(/^예/.test(t))return "y";if(/^아니오/.test(t))return "n";if(/^모름/.test(t))return null;
-  if(/(아니|없어|없었|없다|없음|없는|안\s?(했|아파|아프|다쳤|그랬|썼|부서|망가)|않았|않아)/.test(t))return "n";
+  if(/(아니|없어|없었|없다|없음|없는|안\s?(했|아파|아프|다쳤|그랬|썼|부서|망가)|않았|않아|안\s?봤|못\s?봤|아무도)/.test(t))return "n";
   if(/(네|응|예|있어|있었|있음|했어|맞아|아파|아프|다쳤|썼어|망가|부서|깨졌)/.test(t))return "y";
   return null;}
 function vis(q){return q.p===null||(vis(Q[q.p])&&yn(S.ans[q.p])!=="n");}
-function step(from,dir){for(let i=from+dir;i>=0&&i<Q.length;i+=dir)if(vis(Q[i]))return i;return -1;}
+function step(from,dir,noSkip){for(let i=from+dir;i>=0&&i<Q.length;i+=dir){if(!vis(Q[i]))continue;
+  if(dir>0&&!noSkip&&S.skipHeard!==false&&S.auto[i]&&S.ans[i].trim())continue;return i;}return -1;}
+function heardBetween(a,b){let n=0;for(let i=a+1;i<b;i++)if(vis(Q[i])&&S.auto[i]&&S.ans[i].trim())n++;return n;}
 
 /* ---------- 상태 ---------- */
 const KEY="saan-v2";
 let S=load()||fresh();
-function fresh(){return {cur:0,ans:Array(Q.length).fill(""),auto:Array(Q.length).fill(false),info:{who:"",other:"",when:"",where:"",seen:"",teacher:"",at:nowStr()},chk:Array(CHECKS.length).fill(false),trans:[],autoRoute:false,keep:true};}
+function fresh(){return {cur:0,ans:Array(Q.length).fill(""),auto:Array(Q.length).fill(false),info:{who:"",other:"",when:"",where:"",seen:"",teacher:"",at:nowStr()},chk:Array(CHECKS.length).fill(false),trans:[],autoRoute:false,keep:true,skipHeard:true};}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.ans&&s.ans.length===Q.length)return s;}catch(e){}return null;}
 let saveT; function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},200);}
 function nowStr(){const d=new Date();return `${d.getMonth()+1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`;}
@@ -294,7 +297,7 @@ function render(){
   $("q").textContent=q.q;
   $("ask").innerHTML=q.ask?`💬 아이에게: <b>“${esc(fill(q.ask))}”</b>`:"";
   if(document.activeElement!==$("ans"))$("ans").value=S.ans[S.cur];
-  $("chips").innerHTML=q.chips.map(t=>`<button data-chip="${t}">${t}</button>`).join("")+`<span class="auto ${S.auto[S.cur]?"show":""}">자동으로 넣음 · 확인해 주세요</span>`;
+  $("chips").innerHTML=q.chips.map(t=>`<button data-chip="${t}">${t}</button>`).join("")+`<span class="auto ${S.auto[S.cur]?"show":""}">다른 답에서 들음 · 확인해 주세요</span>`;
   $("prev").disabled=step(S.cur,-1)<0; $("next").disabled=step(S.cur,1)<0;
   $("whoBtn").textContent=S.info.who?`👤 ${S.info.who}${S.info.other?" · 상대 "+S.info.other:""}`:"👤 진술 학생 정하기";
   renderProg(); renderLists(); renderTrans();
@@ -307,7 +310,7 @@ function renderProg(){
 function listHTML(){
   let h="";SECS.forEach((c,i)=>{h+=`<div class="sec" style="background:${c.l};color:${c.t}">${c.n}</div>`;
     Q.filter(q=>q.s===i).forEach(q=>{const a=S.ans[q.id].trim(),v=vis(q);
-      h+=`<button class="ql ${q.id===S.cur?"cur":""} ${q.p!==null?"sub":""} ${v?"":"off"}" data-go="${q.id}" ${v?"":"disabled"}><span class="n" style="background:${a&&v?c.h:"#F3EEF5"};color:${c.t}">${a&&v?"✓":q.key}</span><span class="t">${esc(q.q)}${!v?`<span class="a">건너뜀 (앞 질문이 ‘아니오’)</span>`:a?`<span class="a">${esc(a)}</span>`:""}</span></button>`;});});
+      h+=`<button class="ql ${q.id===S.cur?"cur":""} ${q.p!==null?"sub":""} ${v?"":"off"}" data-go="${q.id}" ${v?"":"disabled"}><span class="n" style="background:${a&&v?c.h:"#F3EEF5"};color:${c.t}">${a&&v?"✓":q.key}</span><span class="t">${esc(q.q)}${!v?`<span class="a">건너뜀 (앞 질문이 ‘아니오’)</span>`:a?`<span class="a">${S.auto[q.id]?"💡 ":""}${esc(a)}</span>`:""}</span></button>`;});});
   return h;
 }
 function renderLists(){const h=listHTML();if($("listSheet").classList.contains("open"))$("listS").innerHTML=h;if(getComputedStyle($("sideL")).display!=="none")$("listL").innerHTML=h;}
@@ -320,20 +323,21 @@ function renderTrans(){const h=transHTML();if($("transSheet").classList.contains
 
 /* ---------- 이동 ---------- */
 function go(i){if(i<0||i>=Q.length||i===S.cur)return;S.cur=i;save();render();if(listening&&!S.keep)stopListen();}
-$("prev").onclick=()=>go(step(S.cur,-1));$("next").onclick=()=>go(step(S.cur,1));
+function goNext(){const n=step(S.cur,1);if(n<0)return;const k=heardBetween(S.cur,n);go(n);if(k)toast(`이미 들은 질문 ${k}개는 건너뛰었어요 (목록에서 확인)`);}
+$("prev").onclick=()=>go(step(S.cur,-1));$("next").onclick=goNext;
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");if(g){go(+g.dataset.go);closeAll();return;}
   const sc=e.target.closest("[data-sec]");if(sc){go(Q.find(q=>q.s===+sc.dataset.sec).id);return;}
   const ch=e.target.closest("[data-chip]");if(ch){const v=ch.dataset.chip,q=Q[S.cur],a=S.ans[S.cur].trim().replace(new RegExp("^("+q.chips.join("|")+")( — )?"),"");
     S.ans[S.cur]=a?v+" — "+a:v;S.auto[S.cur]=false;$("ans").value=S.ans[S.cur];save();render();
-    const n=step(S.cur,1),skipped=Q.filter(x=>x.p===S.cur&&!vis(x)).length;if(n>=0)setTimeout(()=>go(n),380);if(skipped)toast(`꼬리 질문 ${skipped}개는 건너뛰어요`);return;}
+    const skipped=Q.filter(x=>x.p===S.cur&&!vis(x)).length;setTimeout(goNext,380);if(skipped)toast(`꼬리 질문 ${skipped}개는 건너뛰어요`);return;}
   if(e.target.closest("[data-chk]")){openSheet("chkSheet");return;}
   const cb=e.target.closest("[data-cb]");if(cb){S.chk[+cb.dataset.cb]=cb.checked;save();renderProg();return;}
   if(e.target.closest("[data-close]")){closeAll();}
   if(e.target.classList.contains("sheet"))closeAll();
 });
 let tx=0,ty=0;$("card").addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
-$("card").addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5&&document.activeElement!==$("ans"))go(step(S.cur,dx<0?1:-1));},{passive:true});
+$("card").addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5&&document.activeElement!==$("ans"))(dx<0?goNext():go(step(S.cur,-1)));},{passive:true});
 $("ans").addEventListener("input",()=>{S.ans[S.cur]=$("ans").value;S.auto[S.cur]=false;save();renderProg();});
 $("ans").addEventListener("blur",()=>render());
 document.addEventListener("change",e=>{const t=e.target.closest("[data-tr]");if(!t)return;moveTrans(+t.dataset.tr,+t.value);});
@@ -347,6 +351,7 @@ $("whoBtn").onclick=$("infoBtn2").onclick=()=>openSheet("infoSheet");$("transBtn
 const FIELDS=["who","other","when","where","seen","teacher","at"];
 FIELDS.forEach(k=>{const el=$("f_"+k);el.value=S.info[k]||"";el.addEventListener("input",()=>{S.info[k]=el.value;save();render();});});
 $("autoSw").checked=S.autoRoute;$("autoSw").onchange=e=>{S.autoRoute=e.target.checked;save();};
+$("skipSw").checked=S.skipHeard!==false;$("skipSw").onchange=e=>{S.skipHeard=e.target.checked;save();render();};
 $("keepSw").checked=S.keep;$("keepSw").onchange=e=>{S.keep=e.target.checked;save();};
 $("newBtn").onclick=()=>{if(!confirm("지금 면담 내용을 모두 지우고 새로 시작할까요?\n저장하지 않은 내용은 되살릴 수 없어요."))return;stopListen();
   const keep={teacher:S.info.teacher,autoRoute:S.autoRoute,keep:S.keep};S=fresh();S.info.teacher=keep.teacher;S.autoRoute=keep.autoRoute;S.keep=keep.keep;
@@ -374,9 +379,13 @@ function onFinal(text){
   if(S.autoRoute){const b=bestQ(text);if(b.id>=0&&b.s>=1.5&&b.id!==S.cur){target=b.id;auto=true;}}
   addTo(target,text,auto);
   const ex=extract(text);
-  S.trans.push({at:new Date().toTimeString().slice(0,8),text,q:target});
+  // 엉겁결에 나온 답: 다른 빈 질문의 낱말이 들어 있으면 그 질문에도 넣어 둠
+  const also=[];Q.forEach(q=>{if(q.id===target||q.id===S.cur||S.ans[q.id].trim()||!vis(q))return;if(score(q,text)>=1.5){S.ans[q.id]=text;S.auto[q.id]=true;also.push(q.key);}});
+  S.trans.push({at:new Date().toTimeString().slice(0,8),text,q:target,also});
   save();render();
-  if(auto)toast(`→ ${Q[target].key}번 칸에 넣었어요: ${Q[target].q.slice(0,18)}…`);else if(ex.length)toast("📌 "+ex.join(", ")+" (자동)");
+  if(auto)toast(`→ ${Q[target].key}번 칸에 넣었어요: ${Q[target].q.slice(0,18)}…`);
+  else if(also.length)toast(`💡 ${also.join(", ")}번 질문의 답도 나왔어요`);
+  else if(ex.length)toast("📌 "+ex.join(", ")+" (자동)");
 }
 function moveTrans(i,to){const t=S.trans[i];if(!t||t.q===to)return;
   const from=t.q;S.ans[from]=S.ans[from].replace(t.text,"").replace(/\s{2,}/g," ").trim();
