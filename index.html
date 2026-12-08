@@ -110,6 +110,25 @@ header h1{font-size:clamp(16px,2.4vh,19px);margin:0;white-space:nowrap;color:#9C
 .ql.cur{box-shadow:0 0 0 2px #E7A3B6 inset}
 .ql.sub{margin-left:22px;width:calc(100% - 22px)}
 .ql.off{opacity:.45;cursor:default}
+.pp{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#fff;border-radius:14px;padding:12px;margin:6px 0;box-shadow:0 0 0 1px var(--line) inset;font-size:15px}
+.pp.cur{box-shadow:0 0 0 2px #E7A3B6 inset}
+.pp .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none}
+.pp small{display:block;color:var(--soft);font-size:12px}
+.flt{display:flex;gap:6px;margin:4px 0 8px}
+.flt button{flex:1;border:0;border-radius:999px;min-height:38px;font-size:12.5px;white-space:nowrap;padding:0 4px;background:#fff;box-shadow:0 0 0 1px var(--line) inset}
+.flt button.on{background:#FAD4DC;color:#9C4A63;font-weight:700;box-shadow:none}
+.cq{background:#fff;border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:0 0 0 1px var(--line) inset}
+.cq.diff{box-shadow:0 0 0 2px #F3C98B inset}
+.cq .hd{display:flex;gap:6px;align-items:flex-start;font-size:14px;font-weight:600;line-height:1.4}
+.cq .hd .k{flex:none;font-size:12px;border-radius:999px;padding:1px 7px;margin-top:1px}
+.cq .tag{margin-left:auto;flex:none;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#F3EEF5;color:var(--soft)}
+.cq.diff .tag{background:#FFF1DC;color:#8A5A12}.cq.same .tag{background:#E3F5EA;color:#2F7D52}
+.cq .rw{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;padding:6px 0 0;font-size:14px;line-height:1.45}
+.cq .rw b{flex:none;min-width:3.5em;color:var(--soft);font-size:13px}
+.cq .rw span.no{color:#C4B8C9}
+.sumc{display:flex;gap:6px;margin:2px 0 6px}
+.sumc div{flex:1;background:#fff;border-radius:12px;padding:8px 2px;text-align:center;font-size:11.5px;white-space:nowrap;color:var(--soft);box-shadow:0 0 0 1px var(--line) inset}
+.sumc b{display:block;font-size:20px;color:var(--ink)}
 .ck{display:flex;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:11px 12px;margin:6px 0;box-shadow:0 0 0 1px var(--line) inset;font-size:15px;line-height:1.4}
 .ck input{width:22px;height:22px;flex:none;accent-color:#C77DB5}
 label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:10px 0 4px}
@@ -193,6 +212,19 @@ input.f{width:100%;border:0;border-radius:12px;padding:11px 12px;font:inherit;fo
 <!-- 녹취 -->
 <div class="sheet" id="transSheet"><div class="in"><div class="sh"><h2>🗒️ 전체 녹취</h2><button class="icon" data-close>✕</button></div><div class="sb" id="transS"></div></div></div>
 
+<!-- 면담 학생 -->
+<div class="sheet" id="peopleSheet"><div class="in"><div class="sh"><h2>👥 면담한 학생</h2><button class="icon" data-close>✕</button></div>
+<div class="sb"><div class="note">학생마다 따로 면담해요. 눌러서 바꾸면 그 학생의 답이 나와요. 새 학생을 추가하면 언제·어디서 정보를 이어받고, 이름과 상대 학생은 서로 바꿔 넣어요. 교사 확인 목록은 함께 써요.</div>
+<div id="ppl"></div>
+<button class="big pink" id="addBtn">＋ 다른 학생 면담 추가</button>
+<div class="row"><button class="big gray" id="infoBtn3">📝 이 학생 정보</button><button class="big sky" id="cmpBtn2">⚖️ 진술 비교</button></div>
+<button class="big gray" id="delBtn">🗑 이 학생 면담 지우기</button>
+</div></div></div>
+
+<!-- 진술 비교 -->
+<div class="sheet" id="cmpSheet"><div class="in"><div class="sh"><h2>⚖️ 진술 비교</h2><button class="icon" data-close>✕</button></div>
+<div class="sb"><div id="cmpSum"></div><div class="flt" id="flt"><button data-f="all">전체</button><button data-f="diff">⚠️ 다름</button><button data-f="check">📝 견줘 보기</button><button data-f="one">한쪽만</button></div><div id="cmpL"></div></div></div></div>
+
 <!-- 교사 확인 -->
 <div class="sheet" id="chkSheet"><div class="in"><div class="sh"><h2>✅ 교사 확인</h2><button class="icon" data-close>✕</button></div><div class="sb"><div class="note">아이에게 묻지 않고 선생님이 챙길 일이에요. 한 일에 표시해 두면 Word 파일에도 들어가요.</div><div id="chkList"></div><button class="big pink" data-close>닫기</button></div></div></div>
 
@@ -201,12 +233,13 @@ input.f{width:100%;border:0;border-radius:12px;padding:11px 12px;font:inherit;fo
 <div class="sb">
   <button class="big mint" id="exportBtn">📄 Word 파일로 저장</button>
   <div class="row"><button class="big gray" id="infoBtn2">📝 기본 정보</button><button class="big gray" id="transBtn">🗒️ 전체 녹취</button></div>
+  <button class="big sky" id="cmpBtn">⚖️ 학생끼리 진술 비교</button>
   <label class="sw"><span>자동 칸 나누기<small>학생 말에 맞는 질문 칸을 찾아 자동으로 넣어요. 못 찾으면 보고 있는 칸에 넣어요.</small></span><input type="checkbox" id="autoSw"></label>
   <label class="sw"><span>이미 들은 질문 건너뛰기<small>다른 질문에 답하다 나온 내용으로 채워진 질문은 ▶에서 넘어가요. 목록에서 다시 볼 수 있어요.</small></span><input type="checkbox" id="skipSw" checked></label>
   <label class="sw"><span>다음 질문으로 넘어가면 듣기 계속<small>끄면 넘길 때마다 듣기가 멈춰요.</small></span><input type="checkbox" id="keepSw" checked></label>
   <div id="localBox"></div>
   <div class="note">🔒 <b>개인정보 안내</b><br>질문지 내용과 녹취는 <b>이 기기 안에만</b> 저장돼요. 칸 나누기도 기기 안에서 해요.<br><span id="srNote"></span></div>
-  <button class="big gray" id="newBtn">🧹 새 면담 시작 (지금 내용 지우기)</button>
+  <button class="big gray" id="newBtn">🧹 새 사안 시작 (모든 학생 내용 지우기)</button>
 </div></div></div>
 
 <div id="toast"></div>
@@ -277,21 +310,25 @@ function yn(t){t=(t||"").trim();if(!t)return null;
   if(/(아니|없어|없었|없다|없음|없는|안\s?(했|아파|아프|다쳤|그랬|썼|부서|망가)|않았|않아|안\s?봤|못\s?봤|아무도)/.test(t))return "n";
   if(/(네|응|예|있어|있었|있음|했어|맞아|아파|아프|다쳤|썼어|망가|부서|깨졌)/.test(t))return "y";
   return null;}
-function vis(q){return q.p===null||(vis(Q[q.p])&&yn(S.ans[q.p])!=="n");}
+function vis(q,X){X=X||S;return q.p===null||(vis(Q[q.p],X)&&yn(X.ans[q.p])!=="n");}
 function step(from,dir,noSkip){for(let i=from+dir;i>=0&&i<Q.length;i+=dir){if(!vis(Q[i]))continue;
   if(dir>0&&!noSkip&&S.skipHeard!==false&&S.auto[i]&&S.ans[i].trim()&&!S.pend[i]&&!(S.flip[i]&&!S.flip[i].ok))continue;return i;}return -1;}
 function heardBetween(a,b){let n=0;for(let i=a+1;i<b;i++)if(vis(Q[i])&&S.auto[i]&&S.ans[i].trim())n++;return n;}
 
 /* ---------- 상태 ---------- */
-const KEY="saan-v2";
-let S=load()||fresh();S.flip=S.flip||{};S.pend=S.pend||{};
+const KEY="saan-v3";
+/* 한 사안 = 여러 학생 면담. DB.list[i]가 학생 한 명의 진술, S는 지금 보고 있는 학생 */
+let DB=loadDB();let S=DB.list[DB.cur];
+function fixS(X){X.flip=X.flip||{};X.pend=X.pend||{};return X;}
+function loadDB(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.list&&d.list.length&&d.list.every(x=>x.ans&&x.ans.length===Q.length)){d.list.forEach(fixS);d.chk=d.chk||Array(CHECKS.length).fill(false);return d;}}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem("saan-v2"));if(o&&o.ans&&o.ans.length===Q.length)return {list:[fixS(o)],cur:0,chk:o.chk||Array(CHECKS.length).fill(false)};}catch(e){}
+  return {list:[fresh()],cur:0,chk:Array(CHECKS.length).fill(false)};}
 function fresh(){return {cur:0,ans:Array(Q.length).fill(""),auto:Array(Q.length).fill(false),info:{who:"",other:"",when:"",where:"",seen:"",teacher:"",at:nowStr()},chk:Array(CHECKS.length).fill(false),trans:[],flip:{},pend:{},autoRoute:false,keep:true,skipHeard:true};}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.ans&&s.ans.length===Q.length)return s;}catch(e){}return null;}
-let saveT; function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},200);}
+let saveT; function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}},200);}
 function nowStr(){const d=new Date();return `${d.getMonth()+1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`;}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fill=t=>t.replace(/○○/g,S.info.other||"○○");
+const fill=(t,X)=>t.replace(/○○/g,(X||S).info.other||"○○");
 
 /* ---------- 그리기 ---------- */
 function setColors(el,s){const c=SECS[s];el.style.setProperty("--c",c.h);el.style.setProperty("--cl",c.l);el.style.setProperty("--ct",c.t);}
@@ -309,11 +346,11 @@ function render(){
   else{cg.className="";cg.innerHTML="";}
   $("chips").innerHTML=q.chips.map(t=>`<button data-chip="${t}">${t}</button>`).join("")+`<span class="auto ${S.auto[S.cur]?"show":""}">다른 답에서 들음 · 확인해 주세요</span>`;
   $("prev").disabled=step(S.cur,-1)<0; $("next").disabled=step(S.cur,1)<0;
-  $("whoBtn").textContent=S.info.who?`👤 ${S.info.who}${S.info.other?" · 상대 "+S.info.other:""}`:"👤 진술 학생 정하기";
+  $("whoBtn").textContent=(S.info.who?`👤 ${S.info.who}`:"👤 진술 학생 정하기")+(DB.list.length>1?` · ${DB.cur+1}/${DB.list.length}명`:S.info.other?" · 상대 "+S.info.other:"");
   renderProg(); renderLists(); renderTrans();
 }
 function renderProg(){
-  const ck=S.chk.filter(Boolean).length;
+  const ck=DB.chk.filter(Boolean).length;
   $("prog").innerHTML=SECS.map((c,i)=>{const qs=Q.filter(q=>q.s===i&&vis(q)),f=qs.filter(q=>S.ans[q.id].trim()).length;
     return `<button data-sec="${i}" class="${Q[S.cur].s===i?"on":""}" style="--pl:${c.l};--ph:${c.h};--pt:${c.t}" aria-label="${c.n} ${f}/${qs.length}"><i style="width:${f/qs.length*100}%"></i><span>${c.s}</span></button>`}).join("")+`<button data-chk style="--pl:${CK.l};--ph:${CK.h};--pt:${CK.t}" aria-label="교사 확인 ${ck}/${CHECKS.length}"><i style="width:${ck/CHECKS.length*100}%"></i><span>✅ ${ck}/${CHECKS.length}</span></button>`;
 }
@@ -326,7 +363,7 @@ function listHTML(){
 function renderLists(){const h=listHTML();if($("listSheet").classList.contains("open"))$("listS").innerHTML=h;if(getComputedStyle($("sideL")).display!=="none")$("listL").innerHTML=h;}
 function transHTML(){
   if(!S.trans.length)return `<div class="note">아직 녹취가 없어요. 🎤 버튼을 누르면 학생 말이 여기에 시간 순서대로 쌓여요.</div>`;
-  const opts=Q.filter(vis).map(q=>`<option value="${q.id}">${q.key}. ${esc(q.q.slice(0,22))}</option>`).join("");
+  const opts=Q.filter(q=>vis(q)).map(q=>`<option value="${q.id}">${q.key}. ${esc(q.q.slice(0,22))}</option>`).join("");
   return S.trans.map((t,i)=>`<div class="tl"><b style="color:var(--soft);font-size:12px">${t.at}</b> ${esc(t.text)}<div class="m">넣은 칸 <select data-tr="${i}">${opts.replace(`value="${t.q}"`,`value="${t.q}" selected`)}</select></div></div>`).reverse().join("");
 }
 function renderTrans(){const h=transHTML();if($("transSheet").classList.contains("open"))$("transS").innerHTML=h;if(getComputedStyle($("sideR")).display!=="none")$("transR").innerHTML=h;}
@@ -349,7 +386,7 @@ document.addEventListener("click",e=>{
     else if(a==="ok"&&F){F.ok=true;}
     $("ans").value=S.ans[i];save();render();return;}
   if(e.target.closest("[data-chk]")){openSheet("chkSheet");return;}
-  const cb=e.target.closest("[data-cb]");if(cb){S.chk[+cb.dataset.cb]=cb.checked;save();renderProg();return;}
+  const cb=e.target.closest("[data-cb]");if(cb){DB.chk[+cb.dataset.cb]=cb.checked;save();renderProg();return;}
   if(e.target.closest("[data-close]")){closeAll();}
   if(e.target.classList.contains("sheet"))closeAll();
 });
@@ -360,24 +397,60 @@ $("ans").addEventListener("blur",()=>render());
 document.addEventListener("change",e=>{const t=e.target.closest("[data-tr]");if(!t)return;moveTrans(+t.dataset.tr,+t.value);});
 
 /* ---------- 서랍 ---------- */
-function openSheet(id){closeAll();$(id).classList.add("open");if(id==="listSheet")$("listS").innerHTML=listHTML();if(id==="transSheet")$("transS").innerHTML=transHTML();if(id==="chkSheet")$("chkList").innerHTML=CHECKS.map((t,i)=>`<label class="ck"><input type="checkbox" data-cb="${i}" ${S.chk[i]?"checked":""}>${esc(t)}</label>`).join("");
+function openSheet(id){closeAll();$(id).classList.add("open");if(id==="listSheet")$("listS").innerHTML=listHTML();if(id==="transSheet")$("transS").innerHTML=transHTML();if(id==="peopleSheet")renderPeople();if(id==="cmpSheet")renderCmp();if(id==="chkSheet")$("chkList").innerHTML=CHECKS.map((t,i)=>`<label class="ck"><input type="checkbox" data-cb="${i}" ${DB.chk[i]?"checked":""}>${esc(t)}</label>`).join("");
   if(id==="listSheet")setTimeout(()=>{const c=$("listS").querySelector(".cur");c&&c.scrollIntoView({block:"center"})},30);}
 function closeAll(){document.querySelectorAll(".sheet.open").forEach(s=>s.classList.remove("open"));}
 $("listBtn").onclick=()=>openSheet("listSheet");$("menuBtn").onclick=()=>openSheet("menuSheet");
-$("whoBtn").onclick=$("infoBtn2").onclick=()=>openSheet("infoSheet");$("transBtn").onclick=()=>openSheet("transSheet");
+$("whoBtn").onclick=()=>openSheet("peopleSheet");$("infoBtn2").onclick=()=>openSheet("infoSheet");$("cmpBtn").onclick=()=>openSheet("cmpSheet");$("transBtn").onclick=()=>openSheet("transSheet");
 const FIELDS=["who","other","when","where","seen","teacher","at"];
 FIELDS.forEach(k=>{const el=$("f_"+k);el.value=S.info[k]||"";el.addEventListener("input",()=>{S.info[k]=el.value;save();render();});});
 $("autoSw").checked=S.autoRoute;$("autoSw").onchange=e=>{S.autoRoute=e.target.checked;save();};
 $("skipSw").checked=S.skipHeard!==false;$("skipSw").onchange=e=>{S.skipHeard=e.target.checked;save();render();};
 $("keepSw").checked=S.keep;$("keepSw").onchange=e=>{S.keep=e.target.checked;save();};
-$("newBtn").onclick=()=>{if(!confirm("지금 면담 내용을 모두 지우고 새로 시작할까요?\n저장하지 않은 내용은 되살릴 수 없어요."))return;stopListen();
+$("newBtn").onclick=()=>{if(!confirm("모든 학생의 면담 내용을 지우고 새 사안을 시작할까요?\nWord로 저장하지 않은 내용은 되살릴 수 없어요."))return;stopListen();
   const keep={teacher:S.info.teacher,autoRoute:S.autoRoute,keep:S.keep};S=fresh();S.info.teacher=keep.teacher;S.autoRoute=keep.autoRoute;S.keep=keep.keep;
-  FIELDS.forEach(k=>$("f_"+k).value=S.info[k]||"");save();closeAll();render();toast("새 면담을 시작해요 🌱");};
+  FIELDS.forEach(k=>$("f_"+k).value=S.info[k]||"");save();closeAll();render();DB={list:[S],cur:0,chk:Array(CHECKS.length).fill(false)};save();render();toast("새 사안을 시작해요 🌱");};
 let toT;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toT);toT=setTimeout(()=>t.classList.remove("show"),2200);}
+
+/* ---------- 여러 학생 ---------- */
+const AV=["#FAD4DC","#CFE3F7","#CDEFD9","#FCEBA8","#E2D7F5","#FFDDC2"];
+const nm=(X,i)=>X.info.who||`학생 ${i+1}`;
+function syncFields(){FIELDS.forEach(k=>$("f_"+k).value=S.info[k]||"");$("autoSw").checked=S.autoRoute;$("keepSw").checked=S.keep;$("skipSw").checked=S.skipHeard!==false;}
+function switchTo(i){if(i===DB.cur||!DB.list[i])return;stopListen();DB.cur=i;S=DB.list[i];syncFields();save();render();toast(`👤 ${nm(S,i)}의 면담으로 바꿨어요`);}
+function renderPeople(){
+  $("ppl").innerHTML=DB.list.map((X,i)=>{const n=X.ans.filter((a,j)=>a.trim()&&vis(Q[j],X)).length,f=Object.keys(X.flip).length;
+    return `<button class="pp ${i===DB.cur?"cur":""}" data-who="${i}"><span class="av" style="background:${AV[i%AV.length]}">${esc(nm(X,i).slice(-2))}</span><span>${esc(nm(X,i))}${X.info.other?` <small>상대: ${esc(X.info.other)}</small>`:""}<small>답 ${n}개${f?` · 번복 ${f}곳`:""} · ${esc(X.info.at||"")}</small></span></button>`}).join("");
+  $("delBtn").style.display=DB.list.length>1?"":"none";$("cmpBtn2").disabled=DB.list.length<2;}
+$("addBtn").onclick=()=>{stopListen();const o=S,X=fresh();
+  ["when","where","seen","teacher"].forEach(k=>X.info[k]=o.info[k]);X.info.who=o.info.other||"";X.info.other=o.info.who||"";
+  X.autoRoute=o.autoRoute;X.keep=o.keep;X.skipHeard=o.skipHeard;DB.list.push(X);DB.cur=DB.list.length-1;S=X;syncFields();save();render();openSheet("infoSheet");
+  toast("새 학생 면담을 시작해요. 이름을 확인해 주세요");};
+$("delBtn").onclick=()=>{if(DB.list.length<2)return;if(!confirm(`${nm(S,DB.cur)}의 면담 내용을 지울까요?`))return;stopListen();DB.list.splice(DB.cur,1);DB.cur=Math.max(0,DB.cur-1);S=DB.list[DB.cur];syncFields();save();render();renderPeople();};
+$("infoBtn3").onclick=()=>openSheet("infoSheet");$("cmpBtn2").onclick=()=>openSheet("cmpSheet");
+/* 비교: 예·아니오나 빠른 답이 다르면 '다름', 같으면 '같음', 글로 된 답이 둘 이상이면 '견줘 볼 것' */
+function cmp(q){const xs=DB.list.map(X=>vis(q,X)?X.ans[q.id].trim():null),a=xs.filter(Boolean);
+  if(a.length<2)return a.length===1?"one":"none";
+  if(q.chips.length){const v=a.map(t=>q.chips===YN?yn(t):(q.chips.find(c=>t.startsWith(c))||null));
+    if(v.every(Boolean))return new Set(v).size>1?"diff":"same";}
+  return "check";}
+let FLT="all";
+function renderCmp(){
+  if(DB.list.length<2){$("cmpSum").innerHTML=`<div class="note">비교하려면 학생이 두 명 이상 있어야 해요. 👤 버튼에서 <b>다른 학생 면담 추가</b>를 눌러 주세요.</div>`;$("cmpL").innerHTML="";$("flt").style.display="none";return;}
+  $("flt").style.display="";const st=Q.map(cmp),cnt=k=>st.filter(x=>x===k).length;
+  $("cmpSum").innerHTML=`<div class="sumc"><div><b>${cnt("diff")}</b>⚠️ 다름</div><div><b>${cnt("check")}</b>📝 견줘 보기</div><div><b>${cnt("same")}</b>✓ 같음</div><div><b>${cnt("one")}</b>한쪽만</div></div>`;
+  $("flt").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.f===FLT));
+  const T={diff:"⚠️ 다름",same:"✓ 같음",check:"📝 견줘 보기",one:"한쪽만 답함"};let h="";
+  SECS.forEach((c,si)=>{Q.filter(q=>q.s===si).forEach(q=>{const k=st[q.id];if(k==="none"||(FLT!=="all"&&FLT!==k))return;
+    h+=`<div class="cq ${k}"><div class="hd"><span class="k" style="background:${c.l};color:${c.t}">${q.key}</span><span>${esc(q.q)}</span><span class="tag">${T[k]}</span></div>`+
+      DB.list.map((X,i)=>{const v=vis(q,X),a=v?X.ans[q.id].trim():"";return `<button class="rw" data-cmpgo="${i}:${q.id}"><b>${esc(nm(X,i))}</b>${a?esc(a)+(X.flip[q.id]?" 🔄":""):`<span class="no">${v?"아직 안 물음":"건너뜀"}</span>`}</button>`}).join("")+`</div>`;});});
+  $("cmpL").innerHTML=h||`<div class="note">여기에 해당하는 질문이 없어요.</div>`;}
+document.addEventListener("click",e=>{const f=e.target.closest("[data-f]");if(f){FLT=f.dataset.f;renderCmp();return;}
+  const w=e.target.closest("[data-who]");if(w){switchTo(+w.dataset.who);renderPeople();closeAll();return;}
+  const g=e.target.closest("[data-cmpgo]");if(g){const [i,qid]=g.dataset.cmpgo.split(":").map(Number);switchTo(i);if(vis(Q[qid]))go(qid);closeAll();}});
 
 /* ---------- 칸 나누기 (기기 안) ---------- */
 function score(q,text){let s=0;for(const k of q.kw){if(text.includes(k))s+=k.length>=3?2:1.5;}return s;}
-function bestQ(text){let b=-1,bs=0;Q.filter(vis).forEach(q=>{const s=score(q,text);if(s>bs){bs=s;b=q.id;}});
+function bestQ(text){let b=-1,bs=0;Q.filter(q=>vis(q)).forEach(q=>{const s=score(q,text);if(s>bs){bs=s;b=q.id;}});
   if(PLACES.some(p=>text.includes(p))&&bs<2){b=QPLACE;bs=2;}
   return {id:b,s:bs};}
 function addTo(i,text,auto){const a=S.ans[i].trim();S.ans[i]=a?a+" "+text:text;if(auto)S.auto[i]=true;}
@@ -452,7 +525,7 @@ $("mic").onclick=()=>listening?stopListen():startListen();
 /* ---------- Word 내보내기 ---------- */
 function loadDocx(){return window.docx?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/docx@9.8.1/dist/index.iife.js";s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
 $("exportBtn").onclick=async()=>{const b=$("exportBtn");b.textContent="만드는 중…";
-  try{await loadDocx();const blob=await buildDocx();const name=`사안 확인_${(S.info.who||"학생").replace(/[^\p{L}\p{N} _.-]/gu,"")}_${new Date().toISOString().slice(0,10)}.docx`;
+  try{await loadDocx();const blob=await buildDocx();const name=`사안 확인_${(DB.list.map((X,i)=>nm(X,i)).join(" ")).replace(/[^\p{L}\p{N} _.-]/gu,"")}_${new Date().toISOString().slice(0,10)}.docx`;
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast("Word 파일을 저장했어요 📄");}
   catch(e){console.error(e);toast("저장하지 못했어요. 인터넷 연결을 확인해 주세요");}
   b.textContent="📄 Word 파일로 저장";};
@@ -466,25 +539,38 @@ function buildDocx(){
   const h1=(t,c,pb)=>new Paragraph({pageBreakBefore:!!pb,heading:HeadingLevel.HEADING_1,shading:{type:ShadingType.CLEAR,fill:hx(c.l),color:"auto"},border:{left:{style:BorderStyle.SINGLE,size:36,color:hx(c.h),space:8}},children:[new TextRun({text:t,color:hx(c.t)})]});
   const h2=(t,c)=>new Paragraph({heading:HeadingLevel.HEADING_2,border:{bottom:{style:BorderStyle.SINGLE,size:8,color:hx(c.h),space:2}},children:[new TextRun({text:t,color:hx(c.t)})]});
   const p=(t,o={})=>new Paragraph({alignment:o.center?AlignmentType.CENTER:AlignmentType.LEFT,spacing:{after:80},children:[new TextRun({text:t,font:F,size:20,color:o.color||"7A6F80"})]});
-  const I=S.info,kids=[];
+  const L=DB.list,I=L[0].info,kids=[],multi=L.length>1;
   kids.push(new Paragraph({heading:HeadingLevel.TITLE,alignment:AlignmentType.CENTER,shading:{type:ShadingType.CLEAR,fill:"FDE7EC",color:"auto"},border:{top:{style:BorderStyle.SINGLE,size:12,color:"F7C6D2",space:10},bottom:{style:BorderStyle.SINGLE,size:12,color:"F7C6D2",space:10}},children:[new TextRun({text:"🌷 학생 간 사안 발생 시 확인 질문지",color:"9C4A63"})]}));
   kids.push(p("‘사안 확인 도우미’로 받아 적은 내용이에요. 자동으로 넣은 칸(🔸)은 꼭 다시 확인해 주세요. 🔄는 진술이 바뀐 곳이에요.",{center:1}));
-  kids.push(h2("📝 기본 정보",SECS[5]));
-  kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:[2200,7106],rows:[["진술 학생",I.who],["상대 학생",I.other],["확인 날짜·시각",I.at],["사안 발생 날짜·시각",I.when],["장소",I.where],["목격 학생",I.seen],["확인한 교사",I.teacher]].map(([k,v])=>new TableRow({children:[cell(k,2200,{bold:1,fill:SECS[5].h}),cell(v||"",7106)]}))}));
-  kids.push(h1("1. 확인 질문과 답",SECS[4]));
-  SECS.forEach((c,si)=>{const qs=Q.filter(q=>q.s===si&&vis(q));if(!qs.length)return;kids.push(h2(c.n,c));
-    const rows=[new TableRow({tableHeader:true,children:[cell("번호",W[0],{bold:1,fill:c.h,center:1}),cell("질문",W[1],{bold:1,fill:c.h,center:1}),cell("확인 내용",W[2],{bold:1,fill:c.h,center:1})]})];
-    qs.forEach((q,k)=>rows.push(new TableRow({cantSplit:true,children:[cell(q.key,W[0],{center:1,fill:c.l}),cell(q.q+(q.ask?"\n💬 “"+fill(q.ask)+"”":""),W[1],{fill:k%2?"#FFFFFF":c.l}),cell((S.auto[q.id]&&S.ans[q.id]?"🔸 ":"")+S.ans[q.id]+(S.flip[q.id]?"\n🔄 번복 — 처음엔 “"+S.flip[q.id].old+"”":"")+(S.pend[q.id]?"\n❓ "+S.pend[q.id].at+"에 다르게 말함(확인 전): “"+S.pend[q.id].text+"”":""),W[2])]})));
-    kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:W,rows}));});
-  kids.push(p("앞 질문의 답이 ‘아니오’라서 건너뛴 꼬리 질문은 넣지 않았어요."));
+  kids.push(h2("📝 사안 기본 정보",SECS[5]));
+  kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:[2200,7106],rows:[["면담한 학생",L.map((X,i)=>nm(X,i)+(X.info.at?` (${X.info.at})`:"")).join(", ")],["사안 발생 날짜·시각",I.when],["장소",I.where],["목격 학생",I.seen],["확인한 교사",I.teacher]].map(([k,v])=>new TableRow({children:[cell(k,2200,{bold:1,fill:SECS[5].h}),cell(v||"",7106)]}))}));
   kids.push(h2(CK.n,CK));
-  kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:[7606,1700],rows:CHECKS.map((t,i)=>new TableRow({cantSplit:true,children:[cell(t,7606,{fill:i%2?"#FFFFFF":CK.l}),cell(S.chk[i]?"✔ 했음":"",1700,{center:1,bold:1,color:hx(CK.t)})]}))}));
-  kids.push(h1("2. 전체 녹취 (말한 그대로)",SECS[3],1));
-  if(S.trans.length){const TWc=[1300,6106,1900],c=SECS[3];
-    kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:TWc,rows:[new TableRow({tableHeader:true,children:[cell("시각",TWc[0],{bold:1,fill:c.h,center:1}),cell("말한 내용",TWc[1],{bold:1,fill:c.h,center:1}),cell("넣은 칸",TWc[2],{bold:1,fill:c.h,center:1})]})]
-      .concat(S.trans.map((t,k)=>new TableRow({cantSplit:true,children:[cell(t.at,TWc[0],{center:1,fill:c.l,sz:19}),cell(t.text,TWc[1],{fill:k%2?"#FFFFFF":c.l}),cell(Q[t.q].key+"번",TWc[2],{center:1,sz:19})]})))}));}
-  else kids.push(p("녹취가 없어요."));
-  kids.push(h1("3. 확인할 때 참고할 점 💡",SECS[1]));
+  kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:[7606,1700],rows:CHECKS.map((t,i)=>new TableRow({cantSplit:true,children:[cell(t,7606,{fill:i%2?"#FFFFFF":CK.l}),cell(DB.chk[i]?"✔ 했음":"",1700,{center:1,bold:1,color:hx(CK.t)})]}))}));
+  let no=1;
+  if(multi){ // 진술 비교표
+    kids.push(h1(`${no++}. 학생별 진술 비교`,SECS[3],1));
+    kids.push(p("⚠️ 서로 다른 답, 📝 글로 된 답이라 견줘 봐야 할 것, ✓ 같은 답이에요. 한 명만 답한 질문도 넣었어요."));
+    const nC=L.length,qW=2300,tW=1000,kW=600,aW=Math.floor((TW-qW-tW-kW)/nC),CW=[kW,qW,...Array(nC).fill(aW),TW-qW-tW-kW-aW*nC+tW],T={diff:"⚠️ 다름",same:"✓ 같음",check:"📝 견줘 보기",one:"한쪽만"};
+    SECS.forEach((c,si)=>{const qs=Q.filter(q=>q.s===si&&cmp(q)!=="none");if(!qs.length)return;kids.push(h2(c.n,c));
+      const rows=[new TableRow({tableHeader:true,children:[cell("번호",CW[0],{bold:1,fill:c.h,center:1,sz:19}),cell("질문",CW[1],{bold:1,fill:c.h,center:1,sz:19}),...L.map((X,i)=>cell(nm(X,i),aW,{bold:1,fill:c.h,center:1,sz:19})),cell("비교",CW[CW.length-1],{bold:1,fill:c.h,center:1,sz:19})]})];
+      qs.forEach((q,k)=>{const st=cmp(q);rows.push(new TableRow({cantSplit:true,children:[cell(q.key,CW[0],{center:1,fill:c.l,sz:19}),cell(q.q,CW[1],{fill:k%2?"#FFFFFF":c.l,sz:19}),
+        ...L.map(X=>{const v=vis(q,X),a=v?X.ans[q.id].trim():"";return cell(a?a+(X.flip[q.id]?"\n🔄 처음엔 “"+X.flip[q.id].old+"”":""):(v?"":"(건너뜀)"),aW,{sz:19,fill:st==="diff"?"#FFF4E2":undefined});}),
+        cell(T[st],CW[CW.length-1],{center:1,bold:1,sz:18,color:st==="diff"?"8A5A12":st==="same"?"2F7D52":"7A6F80"})]}));});
+      kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:CW,rows}));});}
+  L.forEach((X,xi)=>{ // 학생별 진술
+    kids.push(h1(`${no++}. ${nm(X,xi)}의 진술${X.info.other?" (상대: "+X.info.other+")":""}`,SECS[4],1));
+    if(X.info.at)kids.push(p("확인 날짜·시각: "+X.info.at));
+    SECS.forEach((c,si)=>{const qs=Q.filter(q=>q.s===si&&vis(q,X));if(!qs.length)return;kids.push(h2(c.n,c));
+      const rows=[new TableRow({tableHeader:true,children:[cell("번호",W[0],{bold:1,fill:c.h,center:1}),cell("질문",W[1],{bold:1,fill:c.h,center:1}),cell("확인 내용",W[2],{bold:1,fill:c.h,center:1})]})];
+      qs.forEach((q,k)=>rows.push(new TableRow({cantSplit:true,children:[cell(q.key,W[0],{center:1,fill:c.l}),cell(q.q+(q.ask?"\n💬 “"+fill(q.ask,X)+"”":""),W[1],{fill:k%2?"#FFFFFF":c.l}),cell((X.auto[q.id]&&X.ans[q.id]?"🔸 ":"")+X.ans[q.id]+(X.flip[q.id]?"\n🔄 번복 — 처음엔 “"+X.flip[q.id].old+"”":"")+(X.pend[q.id]?"\n❓ "+X.pend[q.id].at+"에 다르게 말함(확인 전): “"+X.pend[q.id].text+"”":""),W[2])]})));
+      kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:W,rows}));});
+    kids.push(p("앞 질문의 답이 ‘아니오’라서 건너뛴 꼬리 질문은 넣지 않았어요."));
+    kids.push(h2("🗒️ 전체 녹취 (말한 그대로)",SECS[3]));
+    if(X.trans.length){const TWc=[1300,6106,1900],c=SECS[3];
+      kids.push(new Table({width:{size:TW,type:WidthType.DXA},columnWidths:TWc,rows:[new TableRow({tableHeader:true,children:[cell("시각",TWc[0],{bold:1,fill:c.h,center:1}),cell("말한 내용",TWc[1],{bold:1,fill:c.h,center:1}),cell("넣은 칸",TWc[2],{bold:1,fill:c.h,center:1})]})]
+        .concat(X.trans.map((t,k)=>new TableRow({cantSplit:true,children:[cell(t.at,TWc[0],{center:1,fill:c.l,sz:19}),cell(t.text,TWc[1],{fill:k%2?"#FFFFFF":c.l}),cell(Q[t.q].key+"번",TWc[2],{center:1,sz:19})]})))}));}
+    else kids.push(p("녹취가 없어요."));});
+  kids.push(h1(`${no}. 확인할 때 참고할 점 💡`,SECS[1]));
   ["학생들을 따로따로 불러서 묻기 (서로 말을 맞추지 않게)","“왜 때렸어?”보다 “무슨 일이 있었는지 말해 줄래?”처럼 열린 질문으로 묻기","학생이 한 말을 그대로, 시간과 함께 적기","교사가 잘잘못을 미리 판단하거나 화해를 서두르지 않기","학교폭력에 해당할 수 있으면 학교 절차에 따라 바로 보고하기"]
     .forEach(t=>kids.push(new Paragraph({numbering:{reference:"b",level:0},children:[new TextRun({text:t,font:F,size:21,color:"4A4350"})]})));
   const doc=new Document({numbering:{config:[{reference:"b",levels:[{level:0,format:"bullet",text:"•",alignment:AlignmentType.LEFT,style:{paragraph:{indent:{left:500,hanging:280}}}}]}]},
