@@ -267,7 +267,7 @@ const SRC=[
  ["6",2,"누가 피해를 입었는가?","누가 다쳤어? 누가 속상했어?",["맞았","당했","맞은"]],
  ["7",2,"함께하거나 부추긴 학생이 있는가?","같이 한 친구가 있어?",["같이 했","부추","하라고","옆에서 웃"],YN],
  ["7-1",2,"함께한 학생은 누구인가?","같이 한 친구는 누구야?",[],[],"7"],
- ["8",2,"원래 아는 사이인가?","○○랑 원래 아는 친구야?",["아는 친구","모르는","같은 반","다른 반"],YN],
+ ["8",2,"원래 아는 사이인가?","○○랑 원래 아는 친구야?",["아는 친구","모르는","같은 반","다른 반","처음 봤","처음 보는","본 적 없"],YN],
  ["8-1",2,"평소 사이는 어땠는가?","○○랑 평소에 사이가 어때?",["친해","사이가","싫어","같이 놀"],["친함","보통","안 좋음"],"8"],
  ["9",2,"본 학생(목격자)이 있는가?","옆에서 본 친구가 있어?",["본 친구","봤어","보고 있었"],YN],
  ["9-1",2,"본 학생은 누구인가?","본 친구는 누구야?",["가 봤","이가 봤"],[],"9"],
@@ -282,9 +282,9 @@ const SRC=[
  ["15",3,"일부러였는가, 실수였는가?","일부러 그랬어, 실수로 그랬어?",["일부러","화나서","실수","모르고","장난"],["일부러","실수","모름"]],
  ["16",4,"바로 전에 무슨 일이 있었는가?","그 전에 무슨 일이 있었어?",["그 전에","아까","그전에"]],
  ["17",4,"왜 그랬다고 생각하는가?","왜 그랬다고 생각해?",["왜냐하면","때문에","때문"]],
- ["18",4,"전에도 이런 일이 있었는가?","전에도 이런 일이 있었어?",["전에도","예전에","저번에","맨날","자꾸","매일"],YN],
+ ["18",4,"전에도 이런 일이 있었는가?","전에도 이런 일이 있었어?",["전에도","예전에","저번에","맨날","자꾸","매일"],YN,null,"8"],
  ["18-1",4,"언제, 어떤 일이었는가? (같은 학생에게 되풀이되었는지)","그때는 어떤 일이었어?",[],[],"18"],
- ["19",4,"평소 놀림이나 따돌림이 있었는가?","○○가 놀리거나 안 끼워 준 적 있어?",["놀려","놀리","따돌","안 끼워","빼고 놀"],YN],
+ ["19",4,"평소 놀림이나 따돌림이 있었는가?","○○가 놀리거나 안 끼워 준 적 있어?",["놀려","놀리","따돌","안 끼워","빼고 놀"],YN,null,"8"],
  ["19-1",4,"어떤 놀림이나 따돌림이었는가?","어떻게 놀리거나 빼놓았어?",[],[],"19"],
  ["20",4,"그다음에 어떻게 되었는가? (말린 사람 포함)","그다음에 어떻게 됐어? 누가 말려 줬어?",["그다음","그 다음","나중에","그러고 나서","말렸","말려"]],
  ["21",4,"사과가 있었는가?","미안하다고 했어?",["미안","사과"],YN],
@@ -293,8 +293,11 @@ const SRC=[
  ["23",5,"지금 마음은 어떤가? (무서움·불안 포함)","지금 마음이 어때? 무서운 마음이 들어?",["기분","속상","슬퍼","화나","괜찮","무서","불안","걱정"]],
  ["24",5,"상대 학생이나 선생님께 바라는 것이 있는가?","○○나 선생님한테 바라는 게 있어?",["했으면","하지 마","하고 싶은 말","도와"]]
 ];
-const Q=SRC.map((a,i)=>({id:i,key:a[0],s:a[1],q:a[2],ask:a[3],kw:a[4]||[],chips:a[5]||[],pk:a[6]||null}));
-Q.forEach(q=>{q.p=q.pk?Q.find(x=>x.key===q.pk).id:null;});
+const Q=SRC.map((a,i)=>({id:i,key:a[0],s:a[1],q:a[2],ask:a[3],kw:a[4]||[],chips:a[5]||[],pk:a[6]||null,dk:a[7]||null}));
+Q.forEach(q=>{q.p=q.pk?Q.find(x=>x.key===q.pk).id:null;q.dep=q.dk?Q.find(x=>x.key===q.dk).id:null;});
+// 질문마다 '아니오'로 알아들을 말 (예: 처음 본 사이)
+const NO={"8":/(모르|몰라|처음\s?(봤|보|만났)|본\s?적\s?(이\s?)?없|낯선)/,"18":/(처음|첫\s?번)/};
+Q.forEach(q=>{q.no=NO[q.key]||null;});
 const MAIN=Q.filter(q=>q.p===null).length;
 const K=k=>Q.find(q=>q.key===k).id;
 const QTIME=K("2"), QPLACE=K("3");
@@ -305,12 +308,14 @@ const TIMES=[/\d+\s*교시/, /(일|이|삼|사|오|육|한|두|세|네|다섯|�
 const CLOCK=/(\d{1,2}|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|열한|열두)\s*시(\s*(\d{1,2}분|반))?/;
 
 /* 예·아니오 판단: 빠른 답이나 말에서 찾음. 모르면 꼬리 질문을 보여 줌 */
-function yn(t){t=(t||"").trim();if(!t)return null;
+function yn(t,q){t=(t||"").trim();if(!t)return null;
+  if(q&&q.no&&!/^예/.test(t)&&q.no.test(t))return "n";
   if(/^예/.test(t))return "y";if(/^아니오/.test(t))return "n";if(/^모름/.test(t))return null;
   if(/(아니|없어|없었|없다|없음|없는|안\s?(했|아파|아프|다쳤|그랬|썼|부서|망가)|않았|않아|안\s?봤|못\s?봤|아무도)/.test(t))return "n";
   if(/(네|응|예|있어|있었|있음|했어|맞아|아파|아프|다쳤|썼어|망가|부서|깨졌)/.test(t))return "y";
   return null;}
-function vis(q,X){X=X||S;return q.p===null||(vis(Q[q.p],X)&&yn(X.ans[q.p])!=="n");}
+function vis(q,X){X=X||S;if(q.dep!==null&&yn(X.ans[q.dep],Q[q.dep])==="n")return false;return q.p===null||(vis(Q[q.p],X)&&yn(X.ans[q.p],Q[q.p])!=="n");}
+function why(q){return q.dep!==null&&yn(S.ans[q.dep],Q[q.dep])==="n"?`건너뜀 (${Q[q.dep].key}번: 원래 모르는 사이)`:"건너뜀 (앞 질문이 ‘아니오’)";}
 function step(from,dir,noSkip){for(let i=from+dir;i>=0&&i<Q.length;i+=dir){if(!vis(Q[i]))continue;
   if(dir>0&&!noSkip&&S.skipHeard!==false&&S.auto[i]&&S.ans[i].trim()&&!S.pend[i]&&!(S.flip[i]&&!S.flip[i].ok))continue;return i;}return -1;}
 function heardBetween(a,b){let n=0;for(let i=a+1;i<b;i++)if(vis(Q[i])&&S.auto[i]&&S.ans[i].trim())n++;return n;}
@@ -357,7 +362,7 @@ function renderProg(){
 function listHTML(){
   let h="";SECS.forEach((c,i)=>{h+=`<div class="sec" style="background:${c.l};color:${c.t}">${c.n}</div>`;
     Q.filter(q=>q.s===i).forEach(q=>{const a=S.ans[q.id].trim(),v=vis(q);
-      h+=`<button class="ql ${q.id===S.cur?"cur":""} ${q.p!==null?"sub":""} ${v?"":"off"}" data-go="${q.id}" ${v?"":"disabled"}><span class="n" style="background:${a&&v?c.h:"#F3EEF5"};color:${c.t}">${a&&v?"✓":q.key}</span><span class="t">${esc(q.q)}${!v?`<span class="a">건너뜀 (앞 질문이 ‘아니오’)</span>`:a?`<span class="a">${S.flip[q.id]||S.pend[q.id]?"🔄 ":S.auto[q.id]?"💡 ":""}${esc(a)}</span>`:""}</span></button>`;});});
+      h+=`<button class="ql ${q.id===S.cur?"cur":""} ${q.p!==null?"sub":""} ${v?"":"off"}" data-go="${q.id}" ${v?"":"disabled"}><span class="n" style="background:${a&&v?c.h:"#F3EEF5"};color:${c.t}">${a&&v?"✓":q.key}</span><span class="t">${esc(q.q)}${!v?`<span class="a">${why(q)}</span>`:a?`<span class="a">${S.flip[q.id]||S.pend[q.id]?"🔄 ":S.auto[q.id]?"💡 ":""}${esc(a)}</span>`:""}</span></button>`;});});
   return h;
 }
 function renderLists(){const h=listHTML();if($("listSheet").classList.contains("open"))$("listS").innerHTML=h;if(getComputedStyle($("sideL")).display!=="none")$("listL").innerHTML=h;}
@@ -377,7 +382,7 @@ document.addEventListener("click",e=>{
   const sc=e.target.closest("[data-sec]");if(sc){go(Q.find(q=>q.s===+sc.dataset.sec).id);return;}
   const ch=e.target.closest("[data-chip]");if(ch){const v=ch.dataset.chip,q=Q[S.cur],a=S.ans[S.cur].trim().replace(new RegExp("^("+q.chips.join("|")+")( — )?"),"");
     S.ans[S.cur]=a?v+" — "+a:v;S.auto[S.cur]=false;$("ans").value=S.ans[S.cur];save();render();
-    const skipped=Q.filter(x=>x.p===S.cur&&!vis(x)).length;setTimeout(goNext,380);if(skipped)toast(`꼬리 질문 ${skipped}개는 건너뛰어요`);return;}
+    const skipped=Q.filter(x=>(x.p===S.cur||x.dep===S.cur)&&!vis(x)).length;setTimeout(goNext,380);if(skipped)toast(`이어지는 질문 ${skipped}개는 건너뛰어요`);return;}
   const ac=e.target.closest("[data-act]");if(ac){const i=S.cur,P=S.pend[i],F=S.flip[i],a=ac.dataset.act;
     if(a==="use"&&P){S.flip[i]={old:S.ans[i],at:P.at};S.ans[i]=P.text;delete S.pend[i];}
     else if(a==="both"&&P){S.ans[i]=S.ans[i].trim()+" / ("+P.at+"에 다시) "+P.text;delete S.pend[i];}
@@ -430,7 +435,7 @@ $("infoBtn3").onclick=()=>openSheet("infoSheet");$("cmpBtn2").onclick=()=>openSh
 /* 비교: 예·아니오나 빠른 답이 다르면 '다름', 같으면 '같음', 글로 된 답이 둘 이상이면 '견줘 볼 것' */
 function cmp(q){const xs=DB.list.map(X=>vis(q,X)?X.ans[q.id].trim():null),a=xs.filter(Boolean);
   if(a.length<2)return a.length===1?"one":"none";
-  if(q.chips.length){const v=a.map(t=>q.chips===YN?yn(t):(q.chips.find(c=>t.startsWith(c))||null));
+  if(q.chips.length){const v=a.map(t=>q.chips===YN?yn(t,q):(q.chips.find(c=>t.startsWith(c))||null));
     if(v.every(Boolean))return new Set(v).size>1?"diff":"same";}
   return "check";}
 let FLT="all";
@@ -458,7 +463,7 @@ const hm=()=>new Date().toTimeString().slice(0,5);
 /* 답 넣기: 예·아니오가 뒤집히면 뒤 말로 고치고 처음 말을 남김. 다른 질문에서 다른 말이 나오면 확인 요청 */
 function apply(i,text,how){const q=Q[i],old=S.ans[i].trim();
   if(!old){S.ans[i]=text;if(how!=="cur")S.auto[i]=true;return "new";}
-  if(q.chips===YN){const a=yn(old),b=yn(text);if(a&&b&&a!==b){S.flip[i]={old,at:hm()};S.ans[i]=text;delete S.pend[i];return "flip";}}
+  if(q.chips===YN){const a=yn(old,q),b=yn(text,q);if(a&&b&&a!==b){S.flip[i]={old,at:hm()};S.ans[i]=text;delete S.pend[i];return "flip";}}
   if(how!=="also"){S.ans[i]=old+" "+text;if(how==="auto")S.auto[i]=true;return "add";}
   if(old.includes(text))return null;
   S.pend[i]={text,at:hm()};return "pend";}
